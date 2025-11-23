@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paneer Paradise</title>
+    <style>
+        /* ... (CSS styles from previous responses) ... */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f7f7f7;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        h1 {
+            text-align: center;
+            color: #1E3A8A;
+            margin-top: 50px;
+            font-size: 40px;
+        }
+        .container {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            padding: 20px;
+        }
+        .card {
+            background-color: white;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            padding: 20px;
+            width: 45%;
+        }
+        .card-header {
+            background-color: #FF7043;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-size: 24px;
+            border-radius: 6px 6px 0 0;
+        }
+        .menu-item, .cart-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+        }
+        button {
+            background-color: #FF7043;
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover {
+            background-color: #FF5722;
+        }
+        .total, .discount {
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .input-container {
+            margin-top: 10px;
+        }
+        .disabled {
+            background-color: gray;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Paneer Paradise</h1>
+
+    <div class="container">
+        <div class="card">
+            <div class="card-header">Menu</div>
+            <div id="menuItems"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Cart</div>
+            <div id="cartItems"></div>
+            <div class="total">Subtotal: ₹<span id="subtotal">0.00</span></div>
+            <div class="input-container">
+                <label for="discount">Discount (%) :</label>
+                <input type="number" id="discount" min="0" max="100" value="0"/>
+            </div>
+            <button id="generateBill" class="disabled" disabled>Generate Bill</button>
+            <div id="billSection" style="display: none;">
+                <div class="total">GST (18%): ₹<span id="gst">0.00</span></div>
+                <div class="total">Discount Amount: ₹<span id="discountAmount">0.00</span></div>
+                <div class="total">Total: ₹<span id="total">0.00</span></div>
+                <button id="payNow">Pay Now</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ... (JavaScript code from previous corrected response) ...
+        const menuItems = [
+            { id: 1, name: "Paneer Tikka", price: 210 },
+            { id: 2, name: "Paneer Butter Masala", price: 240 },
+            { id: 3, name: "Paneer Tikka Masala", price: 220 },
+            { id: 4, name: "Paneer Bhurji", price: 230 },
+            { id: 5, name: "Paneer Pakora", price: 250 }
+        ];
+
+        let cart = [];
+        let discount = 0;
+
+        function updateCart() {
+            const cartItemsElement = document.getElementById('cartItems');
+            cartItemsElement.innerHTML = ''; // Clear existing items
+
+            let subtotal = 0;
+            cart.forEach(item => {
+                const cartItem = document.createElement('div');
+                cartItem.classList.add('cart-item');
+                cartItem.innerHTML = `${item.name} x ${item.quantity} - ₹${(item.price * item.quantity).toFixed(2)}
+                <button onclick="removeFromCart(${item.id})">Remove</button>`;
+                cartItemsElement.appendChild(cartItem);
+                subtotal += item.price * item.quantity;
+            });
+
+            document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+
+            // Enable/disable "Generate Bill" button
+            if (cart.length > 0) {
+                document.getElementById('generateBill').classList.remove('disabled');
+                document.getElementById('generateBill').disabled = false;
+            } else {
+                document.getElementById('generateBill').classList.add('disabled');
+                document.getElementById('generateBill').disabled = true;
+                document.getElementById('billSection').style.display = 'none'; // Hide bill section
+            }
+        }
+
+        function addToCart(itemString) {  // <--- Changed this line
+            const item = JSON.parse(itemString); // <--- Parse the string back to object
+            const existingItem = cart.find(cartItem => cartItem.id === item.id);
+            if (existingItem) {
+                existingItem.quantity++;
+            } else {
+                cart.push({ ...item, quantity: 1 });
+            }
+            updateCart();
+        }
+
+        function removeFromCart(itemId) {
+            const itemIndex = cart.findIndex(item => item.id === itemId);
+            if (itemIndex > -1) {
+                const item = cart[itemIndex];
+                if (item.quantity > 1) {
+                    item.quantity--;
+                } else {
+                    cart.splice(itemIndex, 1);
+                }
+            }
+            updateCart();
+        }
+
+        function generateBill() {
+            const subtotalAmount = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            const gstAmount = subtotalAmount * 0.18;
+            const discountAmount = (subtotalAmount + gstAmount) * (discount / 100);
+            const totalAmount = subtotalAmount + gstAmount - discountAmount;
+
+            document.getElementById('gst').textContent = gstAmount.toFixed(2);
+            document.getElementById('discountAmount').textContent = discountAmount.toFixed(2);
+            document.getElementById('total').textContent = totalAmount.toFixed(2);
+
+            document.getElementById('billSection').style.display = 'block';
+        }
+
+        document.getElementById('discount').addEventListener('input', (e) => {
+            discount = Math.max(0, Math.min(100, parseFloat(e.target.value) || 0));
+        });
+
+        const menuItemsContainer = document.getElementById('menuItems');
+        menuItems.forEach(item => {
+            const menuItem = document.createElement('div');
+            menuItem.classList.add('menu-item');
+            menuItem.innerHTML = `${item.name} - ₹${item.price.toFixed(2)}
+            <button onclick="addToCart('${JSON.stringify(item)}')">Add to Cart</button>`; // <--- Stringify here
+            menuItemsContainer.appendChild(menuItem);
+        });
+
+        document.getElementById('generateBill').addEventListener('click', generateBill);
+        document.getElementById('payNow').addEventListener('click', () => {
+            alert("Payment Successful!"); 
+        });
+
+        updateCart(); // Initialize cart display (important!)
+
+    </script>
+</body>
+</html>
